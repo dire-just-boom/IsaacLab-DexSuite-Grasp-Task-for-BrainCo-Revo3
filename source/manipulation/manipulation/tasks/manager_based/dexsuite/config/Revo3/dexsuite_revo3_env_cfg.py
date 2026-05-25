@@ -32,7 +32,8 @@ from ... import mdp
 
 
 # Revo3 USD/URDF 里掌心 link 的名字是 "paml"（疑似 palm 拼写错误，但资产里就是这个名字）。
-# 这个 body 只用于观测“整只手的状态”，不要直接拿它做靠近奖励，否则策略可能学成掌心悬停。
+# BrainCo 奖励会把 palm 也纳入 fingers_to_object / fingers_to_object_delta 的距离塑形。
+# 如果你再次观察到掌心/手背悬停，可以把 REVO3_REACH_BODY_NAMES 改回只包含 tips。
 REVO3_PALM_BODY_NAME = "paml"
 
 # 五个指尖 link 名字，顺序很重要：
@@ -52,13 +53,13 @@ REVO3_CONTACT_SENSOR_NAMES = [f"{body_name}_object_s" for body_name in REVO3_TIP
 # 观测用：包含掌心 + 指尖。这样 policy 能知道掌心姿态和指尖位置。
 REVO3_HAND_OBS_BODY_NAMES = [REVO3_PALM_BODY_NAME, *REVO3_TIP_BODY_NAMES]
 
-# 靠近奖励用：只看指尖，不看掌心。
-# 如果把 palm 放进靠近奖励，策略容易把“手掌/手背靠近物体”当成好行为。
-REVO3_REACH_BODY_NAMES = REVO3_TIP_BODY_NAMES
+# 靠近奖励用：from BrainCo，BrainCo 的 reward_hand_body_names 包含 palm + five tips。
+# 如果想回到更保守的 Revo3 版本，可以改成 REVO3_TIP_BODY_NAMES，只用指尖做靠近奖励。
+REVO3_REACH_BODY_NAMES = REVO3_HAND_OBS_BODY_NAMES
 
-# 接触力阈值。过高会导致明明接近/轻触但奖励不触发，过低可能把数值噪声当接触。
-# 如果手一直悬停在物体附近，可以先尝试调低；如果乱碰也算接触，可以调高。
-REVO3_CONTACT_REWARD_THRESHOLD = 0.02
+# 接触力阈值：from BrainCo，BrainCo good contact / tracking gate 里使用 threshold=1.0。
+# 如果 Revo3 接触传感器量级偏小，启动训练后发现 contact reward 长期为 0，再考虑调低。
+REVO3_CONTACT_REWARD_THRESHOLD = 1.0
 
 
 def _revo3_contact_magnitudes(env) -> torch.Tensor:
@@ -190,67 +191,70 @@ class RevoArmRevo3RelJointPosActionCfg:
 class RevoArmRevo3RewardCfg(dexsuite.RewardsCfg):
     """Revo3 专用奖励配置。
 
-    这里继承通用 DexSuite 奖励，然后把“靠近/接触/抓取/抬升”改成 Revo3 指尖传感器版本。
-    权重是训练行为最敏感的地方，手改时建议一次只改一两项，否则很难判断效果来源。
+    这一版奖励整体按 BrainCo grasp 配置抄过来：
+    - Revo3 仍然使用自己的 link 名称和接触传感器函数。
+    - reward 项、权重、接触阈值、tracking 门控风格尽量对齐 BrainCo。
+    - 所有 from BrainCo 的 reward 项都在上方注释标明。
     """
 
-    # 动作正则项：防止策略靠过大动作或高频抖动刷奖励。
-    # 如果手完全不敢动，可能惩罚过强；如果接触时疯狂抖，可能惩罚过弱。
-    action_l2 = RewTerm(func=mdp.action_l2_clamped, weight=-0.001)
-    action_rate_l2 = RewTerm(func=mdp.action_rate_l2_clamped, weight=-0.001)
+    # from BrainCo: action_l2，抑制过大的动作幅度。
+    action_l2 = RewTerm(func=mdp.action_l2_clamped, weight=-0.005)
 
-    # “靠近物体的改进量”奖励。注意这里只用指尖，不用 palm。
-    # weight=50 很强，会快速驱动指尖靠近物体；如果出现悬停，通常需要配合接触奖励一起看。
-    end_effectors_to_object_delta = RewTerm(
-        func=mdp.object_ee_distance_delta,
-        weight=50.0,
+    # from BrainCo: action_rate_l2，抑制动作高频变化。
+    action_rate_l2 = RewTerm(func=mdp.action_rate_l2_clamped, weight=-0.005)
+
+    # from BrainCo: fingers_to_object，BrainCo 使用 object_ee_distance, std=0.4, weight=1。
+    # 在 Revo3 里沿用通用项名称 end_effectors_to_object，并在 __post_init__ 里绑定 REVO3_REACH_BODY_NAMES。
+    end_effectors_to_object = RewTerm(
+        func=mdp.object_ee_distance,
+        weight=1.0,
         params={
             "std": 0.4,
             "asset_cfg": SceneEntityCfg("robot", body_names=REVO3_REACH_BODY_NAMES),
         },
     )
 
-    # 宽松接触：任意指尖碰到物体就给奖励。
+    # from BrainCo: fingers_to_object_delta，BrainCo 使用 object_ee_distance_delta, std=0.4, weight=200。
+    # 在 Revo3 里沿用通用项名称 end_effectors_to_object_delta。
+    end_effectors_to_object_delta = RewTerm(
+        func=mdp.object_ee_distance_delta,
+        weight=200.0,
+        params={
+            "std": 0.4,
+            "asset_cfg": SceneEntityCfg("robot", body_names=REVO3_REACH_BODY_NAMES),
+        },
+    )
+
+    # from BrainCo: any_finger_contact，BrainCo weight=0.7, threshold=1.0。
+    # 函数换成 Revo3 版本，以匹配 Revo3 指尖传感器命名。
     any_finger_contact = RewTerm(
         func=revo3_any_finger_contact,
+        weight=0.7,
+        params={"threshold": REVO3_CONTACT_REWARD_THRESHOLD},
+    )
+
+    # BrainCo 没有单独 thumb_contact reward；禁用 Revo3 额外项以对齐 BrainCo。
+    thumb_contact = None
+
+    # BrainCo 没有单独 other_finger_contact reward；禁用 Revo3 额外项以对齐 BrainCo。
+    other_finger_contact = None
+
+    # from BrainCo: good_finger_contact，BrainCo weight=2.0, threshold=1.0。
+    # 逻辑仍然是 thumb + at least one other finger，但传感器读数来自 Revo3。
+    good_finger_contact = RewTerm(
+        func=revo3_good_finger_contact,
         weight=2.0,
         params={"threshold": REVO3_CONTACT_REWARD_THRESHOLD},
     )
 
-    # 单独奖励大拇指接触，鼓励形成对指支撑。
-    thumb_contact = RewTerm(
-        func=revo3_thumb_contact,
-        weight=3.0,
-        params={"threshold": REVO3_CONTACT_REWARD_THRESHOLD},
-    )
+    # BrainCo grasp reward 没有显式 lift_height 项；禁用 Revo3 额外抬升奖励以对齐 BrainCo。
+    lift_height = None
 
-    # 单独奖励其他手指接触，避免只有大拇指蹭到物体就停住。
-    other_finger_contact = RewTerm(
-        func=revo3_other_finger_contact,
-        weight=3.0,
-        params={"threshold": REVO3_CONTACT_REWARD_THRESHOLD},
-    )
-
-    # 强接触形态：大拇指 + 至少一个其他手指。
-    # 这是最接近“有效夹住物体”的简单二值奖励。
-    good_finger_contact = RewTerm(
-        func=revo3_good_finger_contact,
-        weight=30.0,
-        params={"threshold": REVO3_CONTACT_REWARD_THRESHOLD},
-    )
-
-    # 抬升奖励。Lift 任务最关键，但这里只在有指尖接触时生效。
-    lift_height = RewTerm(
-        func=revo3_object_lift_height,
-        weight=3.0,
-        params={"max_height": 0.25, "threshold": REVO3_CONTACT_REWARD_THRESHOLD},
-    )
-
-    # 位置跟踪奖励：抓住之后，把物体移动到 command 采样的目标位置。
-    # 注意：command 是 robot root frame，函数内部会转到 world frame。
+    # from BrainCo: position_tracking，BrainCo weight=2.0, std=0.2，并用 good contact threshold=1.0 门控。
+    # 函数换成 Revo3 版本，以复用 Revo3 good contact 判断。
     position_tracking = RewTerm(
         func=revo3_position_command_error_tanh,
-        weight=5.0,
+        weight=2.0,
         params={
             "asset_cfg": SceneEntityCfg("robot"),
             "std": 0.2,
@@ -260,7 +264,8 @@ class RevoArmRevo3RewardCfg(dexsuite.RewardsCfg):
         },
     )
 
-    # 朝向跟踪奖励：Reorient 任务使用；Lift 任务会在父类配置里关掉。
+    # from BrainCo: orientation_tracking，BrainCo weight=4.0, std=1.5，并用 good contact threshold=1.0 门控。
+    # Lift 任务仍会在父类 DexsuiteLiftEnvCfg 里把 orientation_tracking 置为 None。
     orientation_tracking = RewTerm(
         func=revo3_orientation_command_error_tanh,
         weight=4.0,
@@ -273,11 +278,25 @@ class RevoArmRevo3RewardCfg(dexsuite.RewardsCfg):
         },
     )
 
-    # 异常终止惩罚。这里比较大，目的是避免策略通过爆力动作把系统打飞。
+    # from BrainCo: success，BrainCo weight=10, pos_std=0.1, rot_std=0.5。
+    # Lift 任务仍会在父类 DexsuiteLiftEnvCfg 里把 rot_std 置为 None。
+    success = RewTerm(
+        func=mdp.success_reward,
+        weight=10,
+        params={
+            "asset_cfg": SceneEntityCfg("robot"),
+            "pos_std": 0.1,
+            "rot_std": 0.5,
+            "command_name": "object_pose",
+            "align_asset_cfg": SceneEntityCfg("object"),
+        },
+    )
+
+    # from BrainCo: early_termination，BrainCo 只惩罚 abnormal_robot，weight=-1。
     early_termination = RewTerm(
         func=mdp.is_terminated_term,
-        weight=-200.0,
-        params={"term_keys": ["object_out_of_bound", "abnormal_robot"]},
+        weight=-1,
+        params={"term_keys": "abnormal_robot"},
     )
 
 
@@ -399,7 +418,7 @@ class RevoArmRevo3MixinCfg:
         # 末端状态观测仍然包含 palm + tips，给 policy 更多姿态信息。
         self.observations.proprio.end_effectors_state_b.params["body_asset_cfg"].body_names = REVO3_HAND_OBS_BODY_NAMES
 
-        # 靠近奖励只用 tips，避免 palm/手背靠近也拿到过多奖励。
+        # from BrainCo: 靠近奖励绑定 palm + tips；如需更保守的 Revo3 风格，可改 REVO3_REACH_BODY_NAMES。
         self.rewards.end_effectors_to_object.params["asset_cfg"] = SceneEntityCfg(
             "robot",
             body_names=REVO3_REACH_BODY_NAMES,

@@ -35,6 +35,8 @@ docker/.container.cfg
 !.vscode
 
 # Outputs
+/logs/
+/outputs/
 **/output/*
 **/outputs/*
 **/videos/*
