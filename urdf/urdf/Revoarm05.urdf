@@ -1,0 +1,453 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This URDF was automatically created by SolidWorks to URDF Exporter! Originally created by Stephen Brawner (brawner@gmail.com) 
+     Commit Version: 1.6.1-13-g25da24a-dirty  Build Version: 1.6.9517.43063
+     For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
+<robot
+  name="Revoarm05">
+  <link
+    name="base_link">
+    <inertial>
+      <origin
+        xyz="0.000296994058171129 -6.49862047424898E-07 0.0356758324435036"
+        rpy="0 0 0" />
+      <mass
+        value="2.05031149778295" />
+      <inertia
+        ixx="0.00842955"
+        ixy="0.00000169"
+        ixz="0.00001018"
+        iyy="0.00504825"
+        iyz="-0.00000066"
+        izz="0.00694397" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="../meshes/base_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.556862745098039 0.556862745098039 0.556862745098039 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="../collision/base_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <link
+    name="arm_link1">
+    <inertial>
+      <origin
+        xyz="8.71258459940738E-05 -0.00110964770769239 0.0630467005296595"
+        rpy="0 0 0" />
+      <mass
+        value="1.04263007006971" />
+      <inertia
+        ixx="0.00099777"
+        ixy="-0.00002570"
+        ixz="0.00000022"
+        iyy="0.00135396"
+        iyz="-0.00000322"
+        izz="0.00081191" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="../meshes/arm_link1.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.556862745098039 0.556862745098039 0.556862745098039 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="../collision/arm_link1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="arm_joint1"
+    type="revolute">
+    <origin
+      xyz="0 0 0.0997"
+      rpy="0 0 0" />
+    <parent
+      link="base_link" />
+    <child
+      link="arm_link1" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-4.1015"
+      upper="0.7854"
+      effort="40"
+      velocity="2.792" />
+  </joint>
+  <link
+    name="arm_link2">
+    <inertial>
+      <origin
+        xyz="0.000279306566537338 -0.00382471732488177 0.0425623248352751"
+        rpy="0 0 0" />
+      <mass
+        value="0.194204966372348" />
+      <inertia
+        ixx="0.00042279"
+        ixy="0.00000772"
+        ixz="0.00000087"
+        iyy="0.00031478"
+        iyz="-0.00001252"
+        izz="0.00022915" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="../meshes/arm_link2.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="../collision/arm_link2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="arm_joint2"
+    type="revolute">
+    <origin
+      xyz="0 0 0.0675"
+      rpy="0 0 0" />
+    <parent
+      link="arm_link1" />
+    <child
+      link="arm_link2" />
+    <axis
+      xyz="-0.071031 0.99747 0" />
+    <limit
+      lower="-1.7453"
+      upper="1.7453"
+      effort="40"
+      velocity="2.792" />
+  </joint>
+  <link
+    name="arm_link3">
+    <inertial>
+      <origin
+        xyz="4.34277118268322E-05 -0.00224499192404526 0.065756150060494"
+        rpy="0 0 0" />
+      <mass
+        value="0.860091642143443" />
+      <inertia
+        ixx="0.00228569"
+        ixy="0.00000641"
+        ixz="-0.00000166"
+        iyy="0.00221092"
+        iyz="0.00005764"
+        izz="0.00048694" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="../meshes/arm_link3.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="../collision/arm_link3.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="arm_joint3"
+    type="revolute">
+    <origin
+      xyz="0 0 0.099"
+      rpy="0 0 0" />
+    <parent
+      link="arm_link2" />
+    <child
+      link="arm_link3" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.6652"
+      upper="0.5236"
+      effort="27"
+      velocity="1.745" />
+  </joint>
+  <link
+    name="arm_link4">
+    <inertial>
+      <origin
+        xyz="-0.000404921905733338 -0.00156249139507091 0.0208531511318924"
+        rpy="0 0 0" />
+      <mass
+        value="0.148888301346311" />
+      <inertia
+        ixx="0.00017080"
+        ixy="-0.00000140"
+        ixz="0.00000296"
+        iyy="0.00018593"
+        iyz="-0.00000380"
+        izz="0.00008808" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="../meshes/arm_link4.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.556862745098039 0.556862745098039 0.556862745098039 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="../collision/arm_link4.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="arm_joint4"
+    type="revolute">
+    <origin
+      xyz="0 0 0.121"
+      rpy="0 0 0" />
+    <parent
+      link="arm_link3" />
+    <child
+      link="arm_link4" />
+    <axis
+      xyz="-0.071031 0.99747 0" />
+    <limit
+      lower="-0.34907"
+      upper="2.2166"
+      effort="27"
+      velocity="1.745" />
+  </joint>
+  <link
+    name="arm_link5">
+    <inertial>
+      <origin
+        xyz="0.000317122380490156 2.99222081881125E-05 0.0537795301888285"
+        rpy="0 0 0" />
+      <mass
+        value="0.794296519849256" />
+      <inertia
+        ixx="0.00100742"
+        ixy="0.00000027"
+        ixz="-0.00000341"
+        iyy="0.00101059"
+        iyz="-0.00000158"
+        izz="0.00038263" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="../meshes/arm_link5.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.0549019607843137 0.0549019607843137 0.0549019607843137 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="../collision/arm_link5.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="arm_joint5"
+    type="revolute">
+    <origin
+      xyz="0 0 0.0635"
+      rpy="0 0 0" />
+    <parent
+      link="arm_link4" />
+    <child
+      link="arm_link5" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-2.0944"
+      upper="2.0944"
+      effort="7"
+      velocity="6.98" />
+  </joint>
+  <link
+    name="arm_link6">
+    <inertial>
+      <origin
+        xyz="0.000287090515532329 -0.00297954026822571 7.54419280763474E-05"
+        rpy="0 0 0" />
+      <mass
+        value="0.314661728530964" />
+      <inertia
+        ixx="0.00011039"
+        ixy="-0.00000214"
+        ixz="-0.00000008"
+        iyy="0.00013540"
+        iyz="0.00000060"
+        izz="0.00011809" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="../meshes/arm_link6.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.0549019607843137 0.0549019607843137 0.0549019607843137 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="../collision/arm_link6.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="arm_joint6"
+    type="revolute">
+    <origin
+      xyz="0 0 0.1525"
+      rpy="0 0 0" />
+    <parent
+      link="arm_link5" />
+    <child
+      link="arm_link6" />
+    <axis
+      xyz="0.99747 0.071031 0" />
+    <limit
+      lower="-0.64577"
+      upper="0.64577"
+      effort="7"
+      velocity="6.98" />
+  </joint>
+  <link
+    name="arm_link7">
+    <inertial>
+      <origin
+        xyz="0.000671952056519917 -0.00225773323036498 0.0251580063302391"
+        rpy="0 0 0" />
+      <mass
+        value="0.11310233722154" />
+      <inertia
+        ixx="0.00011961"
+        ixy="0.00000326"
+        ixz="-0.00000092"
+        iyy="0.00007183"
+        iyz="0.00000014"
+        izz="0.00009887" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="../meshes/arm_link7.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.556862745098039 0.556862745098039 0.556862745098039 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="../collision/arm_link7.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="arm_joint7"
+    type="revolute">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="arm_link6" />
+    <child
+      link="arm_link7" />
+    <axis
+      xyz="-0.071031 0.99747 0.0019405" />
+    <limit
+      lower="-1.5708"
+      upper="1.5708"
+      effort="7"
+      velocity="6.98" />
+  </joint>
+</robot>

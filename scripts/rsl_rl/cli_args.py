@@ -6,6 +6,8 @@
 from __future__ import annotations
 
 import argparse
+import copy
+import inspect
 import random
 from typing import TYPE_CHECKING
 
@@ -91,3 +93,32 @@ def update_rsl_rl_cfg(agent_cfg: RslRlBaseRunnerCfg, args_cli: argparse.Namespac
         agent_cfg.neptune_project = args_cli.log_project_name
 
     return agent_cfg
+
+
+def filter_supported_algorithm_kwargs(train_cfg: dict) -> dict:
+    """Return a runner config whose algorithm kwargs match the installed RSL-RL API.
+
+    IsaacLab may serialize newer algorithm fields than the RSL-RL package that is
+    first on PYTHONPATH. Keep the config object intact and only filter the dict
+    handed to the runner.
+    """
+    from rsl_rl.algorithms import PPO
+
+    filtered_cfg = copy.deepcopy(train_cfg)
+    algorithm_cfg = filtered_cfg.get("algorithm")
+    if not isinstance(algorithm_cfg, dict):
+        return filtered_cfg
+
+    algorithm_class_name = algorithm_cfg.get("class_name", "PPO")
+    if algorithm_class_name != "PPO":
+        return filtered_cfg
+
+    supported_kwargs = set(inspect.signature(PPO.__init__).parameters)
+    supported_kwargs.discard("self")
+    supported_kwargs.discard("policy")
+
+    for key in list(algorithm_cfg):
+        if key != "class_name" and key not in supported_kwargs:
+            algorithm_cfg.pop(key)
+
+    return filtered_cfg
