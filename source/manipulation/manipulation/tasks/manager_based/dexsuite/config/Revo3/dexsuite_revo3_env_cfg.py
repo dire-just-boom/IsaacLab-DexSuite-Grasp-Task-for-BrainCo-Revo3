@@ -31,7 +31,8 @@ REVO3_TIP_BODY_NAMES = [
 ]
 REVO3_CONTACT_SENSOR_NAMES = [f"{body_name}_object_s" for body_name in REVO3_TIP_BODY_NAMES]
 REVO3_HAND_OBS_BODY_NAMES = [REVO3_PALM_BODY_NAME, *REVO3_TIP_BODY_NAMES]
-REVO3_CONTACT_REWARD_THRESHOLD = 0.1
+REVO3_REACH_BODY_NAMES = REVO3_TIP_BODY_NAMES
+REVO3_CONTACT_REWARD_THRESHOLD = 0.02
 
 
 def _revo3_contact_magnitudes(env) -> torch.Tensor:
@@ -137,31 +138,31 @@ class RevoArmRevo3RewardCfg(dexsuite.RewardsCfg):
         weight=50.0,
         params={
             "std": 0.4,
-            "asset_cfg": SceneEntityCfg("robot", body_names=REVO3_HAND_OBS_BODY_NAMES),
+            "asset_cfg": SceneEntityCfg("robot", body_names=REVO3_REACH_BODY_NAMES),
         },
     )
 
     any_finger_contact = RewTerm(
         func=revo3_any_finger_contact,
-        weight=1.0,
+        weight=2.0,
         params={"threshold": REVO3_CONTACT_REWARD_THRESHOLD},
     )
 
     thumb_contact = RewTerm(
         func=revo3_thumb_contact,
-        weight=1.0,
+        weight=3.0,
         params={"threshold": REVO3_CONTACT_REWARD_THRESHOLD},
     )
 
     other_finger_contact = RewTerm(
         func=revo3_other_finger_contact,
-        weight=1.0,
+        weight=3.0,
         params={"threshold": REVO3_CONTACT_REWARD_THRESHOLD},
     )
 
     good_finger_contact = RewTerm(
         func=revo3_good_finger_contact,
-        weight=10.0,
+        weight=30.0,
         params={"threshold": REVO3_CONTACT_REWARD_THRESHOLD},
     )
 
@@ -226,6 +227,9 @@ class RevoArmRevo3MixinCfg:
                     "arm_joint6": 0.0,
                     "arm_joint7": 0.0,
                     "right_.*_joint": 0.0,
+                    "right_thumb_CMP_joint": -0.45,
+                    "right_thumb_CMR_joint": 0.35,
+                    "right_thumb_MCP_joint": 0.15,
                 },
                 joint_vel={".*": 0.0},
             ),
@@ -250,12 +254,13 @@ class RevoArmRevo3MixinCfg:
             },
         )
 
-        # Place the DexSuite object and goals in front of the Revo hand.
+        # Command ranges are expressed in the robot root frame.
         self.scene.object.init_state.pos = (0.42, 0.0, 0.82)
         self.scene.table.init_state.pos = (0.42, 0.0, 0.38)
-        self.commands.object_pose.ranges.pos_x = (0.35, 0.55)
+        self.commands.object_pose.ranges.pos_x = (-0.49, -0.29)
         self.commands.object_pose.ranges.pos_y = (-0.15, 0.15)
         self.commands.object_pose.ranges.pos_z = (0.30, 0.55)
+        self.observations.perception.object_point_cloud.params["visualize"] = False
 
         for body_name, sensor_name in zip(REVO3_TIP_BODY_NAMES, REVO3_CONTACT_SENSOR_NAMES, strict=True):
             setattr(
@@ -275,11 +280,11 @@ class RevoArmRevo3MixinCfg:
         self.observations.proprio.end_effectors_state_b.params["body_asset_cfg"].body_names = REVO3_HAND_OBS_BODY_NAMES
         self.rewards.end_effectors_to_object.params["asset_cfg"] = SceneEntityCfg(
             "robot",
-            body_names=REVO3_HAND_OBS_BODY_NAMES,
+            body_names=REVO3_REACH_BODY_NAMES,
         )
         self.rewards.end_effectors_to_object_delta.params["asset_cfg"] = SceneEntityCfg(
             "robot",
-            body_names=REVO3_HAND_OBS_BODY_NAMES,
+            body_names=REVO3_REACH_BODY_NAMES,
         )
 
 
