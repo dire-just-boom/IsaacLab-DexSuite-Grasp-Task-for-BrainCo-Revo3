@@ -1,0 +1,22 @@
+# Core runtime dependencies used by this extension and helper scripts.
+#
+# Isaac Lab / Isaac Sim packages are intentionally not listed here because they
+# must match the installed Isaac Sim version. Install Isaac Lab first, then run:
+#   pip install -r requirement.txt
+
+setuptools<82.0.0
+wheel
+toml
+
+psutil
+packaging
+prettytable
+numpy
+trimesh
+gymnasium
+
+# RSL-RL backend. train.py requires at least 3.0.1.
+rsl-rl-lib>=3.0.1
+
+# Install this local Isaac Lab extension in editable mode.
+-e ./source/manipulation
